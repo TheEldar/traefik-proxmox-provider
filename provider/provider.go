@@ -461,10 +461,11 @@ func addEndpointConfiguration(config *dynamic.Configuration, csm clusterServiceM
 				continue
 			}
 			
-			// Extract router and service names from labels
+			// Extract router, service, and middleware names from labels
 			routerPrefixMap := make(map[string]bool)
 			servicePrefixMap := make(map[string]bool)
-			
+			middlewarePrefixMap := make(map[string]string) // name -> type
+
 			for k := range service.Config {
 				if strings.HasPrefix(k, "traefik.http.routers.") {
 					parts := strings.Split(k, ".")
@@ -476,6 +477,12 @@ func addEndpointConfiguration(config *dynamic.Configuration, csm clusterServiceM
 					parts := strings.Split(k, ".")
 					if len(parts) > 3 {
 						servicePrefixMap[parts[3]] = true
+					}
+				}
+				if strings.HasPrefix(k, "traefik.http.middlewares.") {
+					parts := strings.Split(k, ".")
+					if len(parts) >= 5 {
+						middlewarePrefixMap[parts[3]] = parts[4]
 					}
 				}
 			}
@@ -547,6 +554,17 @@ func addEndpointConfiguration(config *dynamic.Configuration, csm clusterServiceM
 				config.HTTP.Routers[routerName] = router
 			}
 			
+			// Create middlewares
+			for mwName, mwType := range middlewarePrefixMap {
+				mw, err := buildMiddleware(mwType, service.Config, mwName)
+				if err != nil {
+					log.Printf("ERROR: Failed to build middleware %s (type %s): %v", mwName, mwType, err)
+					continue
+				}
+				config.HTTP.Middlewares[mwName] = mw
+				log.Printf("Created middleware %s (type %s)", mwName, mwType)
+			}
+
 			log.Printf("Created router and service for %s (ID: %d) on endpoint %q", service.Name, service.ID, csm.clusterName)
 		}
 	}
