@@ -20,6 +20,8 @@ This working tree combines two feature lines on top of `main`:
 
 The current integration branch is `integration/main-2026-12`. It is `integration/pr41-pr56` with upstream `main` as of 2026-12-01 (`f56f6f8`) merged in: multiple routers per service (#55), DHCP container IPs (#53), extended healthcheck options (#51), and the Go toolchain bump from #60. `integration/pr41-pr56` is the earlier state, based on upstream `main` of 2026-02-03.
 
+From upstream PR #48 only items 1 to 4 are included (no default router priority, sorted names, `strconv.ParseBool` for `traefik.enable`, TLS domain pattern compiled once). Not included: VMID suffixes for router and service names, the offline-node filter, dotted-name warnings, multi-IP fanout, typed client errors, and its logging gate, which this branch solves through `internal.Infof`.
+
 Upstream PR #59 is deliberately not included. It works around a plugin load panic that appeared with Traefik v3.7.17 (built with Go 1.27, Yaegi v0.16.1). Traefik fixed the cause by moving to Yaegi v0.16.3 in v3.7.18 and v3.8.0, so the workaround is not needed there. The PR also changes `stringToBool` so that `false`, `0`, `no` and `off` return an error, which this branch does not want.
 
 ## Key constraints

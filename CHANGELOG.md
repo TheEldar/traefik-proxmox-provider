@@ -8,6 +8,15 @@
 - Auto-generated router/service IDs are prefixed with the endpoint `name` when multiple endpoints are configured, so identical VM names/IDs on different hosts don't collide.
 - Per-endpoint connection log: the Proxmox VE version and logical endpoint name are logged on the first successful poll of each endpoint.
 
+### Fixed
+
+- Routers no longer get a hardcoded priority of 1. Without a `priority` label the priority stays unset, so Traefik orders overlapping routers by rule length as it does for other providers. Before, routers such as `Host(x)` and `Host(x) && Path(/)` tied, and the winner was decided by chance at startup.
+- Router and service names are processed in sorted order, so the service a router falls back to is the same on every poll.
+- `traefik.enable` is parsed with `strconv.ParseBool` (`true`, `True`, `1`, `t`), like Traefik's own providers. `yes` and `on` are not accepted.
+- The TLS domain pattern is compiled once instead of on every router on every poll.
+
+These four fixes are taken from upstream PR #48 (items 1 to 4). The rest of that PR is not included.
+
 ### Changed
 
 - An unreachable Proxmox endpoint no longer aborts provider startup. It is logged as a warning and retried on every poll, and a failing endpoint never affects routes discovered on the remaining endpoints. Structurally invalid configuration (missing endpoint/token fields) is still a fatal error, per entry.

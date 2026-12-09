@@ -438,3 +438,67 @@ func TestGenerateConfiguration_MultipleRouters(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateConfiguration_RouterPriority(t *testing.T) {
+	// Without a priority label the router priority must stay unset, so
+	// Traefik orders overlapping routers by rule length. A hardcoded default
+	// made "Host(x)" and "Host(x) && Path(/)" tie, and which one won was
+	// decided by chance at startup.
+	service := internal.Service{
+		ID:   105,
+		Name: "pihole",
+		Config: map[string]string{
+			"traefik.enable":                                       "true",
+			"traefik.http.routers.pihole.rule":                     "Host(`pi-hole.example.com`)",
+			"traefik.http.routers.pihole-root.rule":                "Host(`pi-hole.example.com`) && Path(`/`)",
+			"traefik.http.routers.pinned.rule":                     "Host(`pinned.example.com`)",
+			"traefik.http.routers.pinned.priority":                 "42",
+			"traefik.http.services.pihole.loadbalancer.server.url": "http://192.0.2.10:80",
+		},
+	}
+	clusterMaps := []clusterServiceMap{{
+		clusterName: "default",
+		services:    map[string][]internal.Service{"node1": {service}},
+	}}
+
+	config := generateConfiguration(clusterMaps, false)
+
+	want := map[string]int{"pihole": 0, "pihole-root": 0, "pinned": 42}
+	for name, priority := range want {
+		router, exists := config.HTTP.Routers[name]
+		if !exists {
+			t.Fatalf("Expected router %q to exist", name)
+		}
+		if router.Priority != priority {
+			t.Errorf("Router %q: expected priority %d, got %d", name, priority, router.Priority)
+		}
+	}
+}
+
+func TestMapKeysToSlice_Sorted(t *testing.T) {
+	keys := mapKeysToSlice(map[string]bool{"shop": true, "blog": true, "api": true, "web": true})
+	want := []string{"api", "blog", "shop", "web"}
+	if len(keys) != len(want) {
+		t.Fatalf("Expected %d keys, got %d: %v", len(want), len(keys), keys)
+	}
+	for i := range want {
+		if keys[i] != want[i] {
+			t.Fatalf("Expected sorted keys %v, got %v", want, keys)
+		}
+	}
+}
+
+func TestIsBoolLabelEnabled(t *testing.T) {
+	const label = "traefik.enable"
+	for value, want := range map[string]bool{
+		"true": true, "True": true, "TRUE": true, "1": true, "t": true,
+		"false": false, "0": false, "yes": false, "on": false, "": false,
+	} {
+		if got := isBoolLabelEnabled(map[string]string{label: value}, label); got != want {
+			t.Errorf("isBoolLabelEnabled(%q) = %v, want %v", value, got, want)
+		}
+	}
+	if isBoolLabelEnabled(map[string]string{}, label) {
+		t.Error("isBoolLabelEnabled without the label should be false")
+	}
+}

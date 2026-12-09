@@ -19,6 +19,10 @@ import (
 	"github.com/traefik/genconf/dynamic/types"
 )
 
+// tlsDomainPattern matches array-indexed TLS domain labels such as
+// tls.domains[0].main and tls.domains[0].sans.
+var tlsDomainPattern = regexp.MustCompile(`\.tls\.domains\[(\d+)\]\.(main|sans)$`)
+
 // NodeConfig represents the configuration for a single Proxmox endpoint.
 type NodeConfig struct {
 	Name           string `json:"name" yaml:"name" toml:"name"`
@@ -547,11 +551,12 @@ func addEndpointConfiguration(config *dynamic.Configuration, csm clusterServiceM
 					targetService = val
 				}
 				
-				// Create basic router
+				// Create basic router. Priority stays unset so Traefik
+				// orders routers by rule length, as it does for every other
+				// provider. applyRouterOptions sets it when a label asks for it.
 				router := &dynamic.Router{
-					Service:  targetService,
-					Rule:     rule,
-					Priority: 1, // Default priority
+					Service: targetService,
+					Rule:    rule,
 				}
 				
 				// Apply additional router options from labels
@@ -706,10 +711,9 @@ func handleRouterTLS(service internal.Service, prefix string) *dynamic.RouterTLS
 	options, hasOptions := service.Config[prefix+".tls.options"]
 
 	// Check for array-indexed domains: tls.domains[N].main/sans
-	domainPattern := regexp.MustCompile(`\.tls\.domains\[(\d+)\]\.(main|sans)$`)
 	domainMap := make(map[int]*types.Domain)
 	for key, value := range service.Config {
-		if matches := domainPattern.FindStringSubmatch(key); matches != nil {
+		if matches := tlsDomainPattern.FindStringSubmatch(key); matches != nil {
 			idx, _ := strconv.Atoi(matches[1])
 			if domainMap[idx] == nil {
 				domainMap[idx] = &types.Domain{}
@@ -840,11 +844,15 @@ func stringToBool(s string) (bool, error) {
 }
 
 // Helper to convert map keys to slice
+// mapKeysToSlice returns the keys in sorted order, so the router and service
+// order, and with it the service a router falls back to, is the same on
+// every poll.
 func mapKeysToSlice(m map[string]bool) []string {
 	result := make([]string, 0, len(m))
 	for k := range m {
 		result = append(result, k)
 	}
+	sort.Strings(result)
 	return result
 }
 
@@ -906,7 +914,13 @@ func validateConfig(config *Config) error {
 	return nil
 }
 
+// isBoolLabelEnabled reports whether the label is present and parses as true
+// with strconv.ParseBool, like Traefik's own providers do (true, True, 1, t).
 func isBoolLabelEnabled(labels map[string]string, label string) bool {
 	val, exists := labels[label]
-	return exists && val == "true"
+	if !exists {
+		return false
+	}
+	enabled, err := strconv.ParseBool(val)
+	return err == nil && enabled
 }
