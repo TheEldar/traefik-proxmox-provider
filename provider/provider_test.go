@@ -412,22 +412,29 @@ func TestGenerateConfiguration_MultipleRouters(t *testing.T) {
 			"traefik.http.services.shop.loadbalancer.server.url": "http://23.45.67.90:8080",
 		},
 	}
-	servicesMap := map[string][]internal.Service{"node1": {service}}
+	clusterMaps := []clusterServiceMap{{
+		clusterName: "default",
+		services:    map[string][]internal.Service{"node1": {service}},
+	}}
 
-	config := generateConfiguration(servicesMap)
+	// Explicit router and service names are not prefixed, so the mapping has
+	// to hold with a single endpoint and with several.
+	for _, multiEndpoint := range []bool{false, true} {
+		config := generateConfiguration(clusterMaps, multiEndpoint)
 
-	if len(config.HTTP.Routers) != 2 {
-		t.Fatalf("Expected 2 routers, got %d: %v", len(config.HTTP.Routers), config.HTTP.Routers)
-	}
-
-	for _, name := range []string{"blog", "shop"} {
-		router, exists := config.HTTP.Routers[name]
-		if !exists {
-			t.Errorf("Expected router %q to exist", name)
-			continue
+		if len(config.HTTP.Routers) != 2 {
+			t.Fatalf("multiEndpoint=%v: expected 2 routers, got %d: %v", multiEndpoint, len(config.HTTP.Routers), config.HTTP.Routers)
 		}
-		if router.Service != name {
-			t.Errorf("Router %q should target service %q, got %q", name, name, router.Service)
+
+		for _, name := range []string{"blog", "shop"} {
+			router, exists := config.HTTP.Routers[name]
+			if !exists {
+				t.Errorf("multiEndpoint=%v: expected router %q to exist", multiEndpoint, name)
+				continue
+			}
+			if router.Service != name {
+				t.Errorf("multiEndpoint=%v: router %q should target service %q, got %q", multiEndpoint, name, name, router.Service)
+			}
 		}
 	}
 }
