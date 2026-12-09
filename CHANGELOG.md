@@ -12,6 +12,7 @@
 
 - An unreachable Proxmox endpoint no longer aborts provider startup. It is logged as a warning and retried on every poll, and a failing endpoint never affects routes discovered on the remaining endpoints. Structurally invalid configuration (missing endpoint/token fields) is still a fatal error, per entry.
 - When every configured endpoint is unreachable during a poll, the previous dynamic configuration is kept instead of pushing an empty one.
+- Informational messages (`Skipping service …`, `Created router and service …`, `Created middleware …` and the output of `apiLogging: debug`) are written to standard output instead of standard error. Traefik logs a plugin's standard output at debug level and its standard error at error level, so these messages no longer appear as errors on every poll. Warnings, errors and the `Connected to Proxmox VE …` message are unchanged and still appear at error level. Addresses upstream issue #15.
 
 ## [v0.7.0] - 2024-03-28
 

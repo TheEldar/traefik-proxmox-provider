@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -43,7 +42,7 @@ func NewProxmoxClient(apiEndpoint, tokenID, token string, validateSSL bool, logL
 
 	baseURL := fmt.Sprintf("%s/api2/json", apiEndpoint)
 	if logLevel == LogLevelDebug {
-		log.Printf("Creating new Proxmox client with base URL: %s", baseURL)
+		Infof("Creating new Proxmox client with base URL: %s", baseURL)
 	}
 
 	return &ProxmoxClient{
@@ -61,7 +60,7 @@ func (c *ProxmoxClient) Do(ctx context.Context, method, path string, body interf
 	fullURL := c.BaseURL + path
 
 	if c.LogLevel == LogLevelDebug {
-		log.Printf("API Request: %s %s", method, fullURL)
+		Infof("API Request: %s %s", method, fullURL)
 	}
 
 	var reqBody io.Reader
@@ -103,7 +102,7 @@ func (c *ProxmoxClient) Do(ctx context.Context, method, path string, body interf
 		}
 
 		if c.LogLevel == LogLevelDebug {
-			log.Printf("API Response: %s", string(respBody))
+			Infof("API Response: %s", string(respBody))
 		}
 
 		err = json.Unmarshal(respBody, result)
@@ -238,7 +237,7 @@ func (c *ProxmoxClient) GetContainerNetworkInterfaces(ctx context.Context, nodeN
 			if err != nil {
 				// Log error but continue, as some IPs might be valid
 				if c.LogLevel == LogLevelDebug {
-					log.Printf("DEBUG: Failed to parse prefix string '%s' to uint64 for IP %s: %v", ip.Prefix.String(), ip.Address, err)
+					Infof("DEBUG: Failed to parse prefix string '%s' to uint64 for IP %s: %v", ip.Prefix.String(), ip.Address, err)
 				}
 				continue
 			}
@@ -252,7 +251,7 @@ func (c *ProxmoxClient) GetContainerNetworkInterfaces(ctx context.Context, nodeN
 		// when iface.IPAddresses is empty, we might infer IP from DHCP inet value
 		if len(ips) == 0 {
 			if c.LogLevel == LogLevelDebug {
-				log.Printf("DEBUG: No valid IPs found for '%s', trying inet values: %+v", iface.Name, []string{iface.Inet, iface.Inet6})
+				Infof("DEBUG: No valid IPs found for '%s', trying inet values: %+v", iface.Name, []string{iface.Inet, iface.Inet6})
 			}
 
 			if ip := parseCIDR(iface.Inet); ip.Address != "" {

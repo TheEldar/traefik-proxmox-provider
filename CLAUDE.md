@@ -83,6 +83,16 @@ Supported middleware families in the current implementation include:
 - Changes around config generation should be checked against both middleware and multi-endpoint tests.
 - Upstream tests call `generateConfiguration(servicesMap)`. Here the function takes cluster maps and a multi-endpoint flag, so tests taken from upstream need that adaptation.
 
+## Logging
+
+Traefik logs a plugin's standard output at debug level and its standard error at error level. `log.Printf` always writes to standard error under Yaegi.
+
+- Use `internal.Infof` for messages that do not report a problem. It goes through `fmt.Printf`, which Yaegi binds to the output Traefik assigns to the plugin.
+- Keep `log.Printf` for warnings and errors, and for the one-time `Connected to Proxmox VE …` message, which should stay visible at Traefik's default log levels.
+- Do not write to `os.Stdout` or `os.Stderr` directly, and do not use `log.New(os.Stdout, …)`. Under Yaegi these bypass Traefik's logger and end up in the container output, unless Traefik runs with `YAEGI_SPECIAL_STDIO=true`.
+
+To check the split, run `yaegi test github.com/NX211/traefik-proxmox-provider/provider` with standard output and standard error captured separately: `Created …` lines belong in the first, `WARN:` and `Error …` lines in the second.
+
 ## Build and test
 
 ```bash

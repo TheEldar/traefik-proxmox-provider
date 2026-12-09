@@ -353,7 +353,7 @@ func scanServices(client *internal.ProxmoxClient, ctx context.Context, nodeName 
 
 	for _, vm := range vms {
 		if client.LogLevel == "debug" {
-			log.Printf("DEBUG: Scanning VM %s/%s (%d): %s", nodeName, vm.Name, vm.VMID, vm.Status)
+			internal.Infof("DEBUG: Scanning VM %s/%s (%d): %s", nodeName, vm.Name, vm.VMID, vm.Status)
 		}
 		
 		if vm.Status == "running" {
@@ -365,7 +365,7 @@ func scanServices(client *internal.ProxmoxClient, ctx context.Context, nodeName 
 			
 			traefikConfig := config.GetTraefikMap()
 			if client.LogLevel == "debug" {
-				log.Printf("VM %s (%d) traefik config: %v", vm.Name, vm.VMID, traefikConfig)
+				internal.Infof("VM %s (%d) traefik config: %v", vm.Name, vm.VMID, traefikConfig)
 			}
 			
 			service := internal.NewService(vm.VMID, vm.Name, traefikConfig)
@@ -387,7 +387,7 @@ func scanServices(client *internal.ProxmoxClient, ctx context.Context, nodeName 
 
 	for _, ct := range cts {
 		if client.LogLevel == "debug" {
-			log.Printf("DEBUG: Scanning container %s/%s (%d): %s", nodeName, ct.Name, ct.VMID, ct.Status)
+			internal.Infof("DEBUG: Scanning container %s/%s (%d): %s", nodeName, ct.Name, ct.VMID, ct.Status)
 		}
 			
 
@@ -400,7 +400,7 @@ func scanServices(client *internal.ProxmoxClient, ctx context.Context, nodeName 
 
 			traefikConfig := config.GetTraefikMap()
 			if client.LogLevel == "debug" {
-				log.Printf("DEBUG: Container %s (%d) traefik config: %v", ct.Name, ct.VMID, traefikConfig)
+				internal.Infof("DEBUG: Container %s (%d) traefik config: %v", ct.Name, ct.VMID, traefikConfig)
 			}
 
 			service := internal.NewService(ct.VMID, ct.Name, traefikConfig)
@@ -457,7 +457,7 @@ func addEndpointConfiguration(config *dynamic.Configuration, csm clusterServiceM
 		for _, service := range services {
 			// Skip disabled services
 			if len(service.Config) == 0 || !isBoolLabelEnabled(service.Config, "traefik.enable") {
-				log.Printf("Skipping service %s (ID: %d) because traefik.enable is not true", service.Name, service.ID)
+				internal.Infof("Skipping service %s (ID: %d) because traefik.enable is not true", service.Name, service.ID)
 				continue
 			}
 			
@@ -568,10 +568,10 @@ func addEndpointConfiguration(config *dynamic.Configuration, csm clusterServiceM
 					continue
 				}
 				config.HTTP.Middlewares[mwName] = mw
-				log.Printf("Created middleware %s (type %s)", mwName, mwType)
+				internal.Infof("Created middleware %s (type %s)", mwName, mwType)
 			}
 
-			log.Printf("Created router and service for %s (ID: %d) on endpoint %q", service.Name, service.ID, csm.clusterName)
+			internal.Infof("Created router and service for %s (ID: %d) on endpoint %q", service.Name, service.ID, csm.clusterName)
 		}
 	}
 }
