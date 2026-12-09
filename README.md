@@ -46,10 +46,10 @@ experimental:
       version: v0.8.1
 ```
 
-2. Configure the provider in your dynamic configuration:
+2. Configure the provider in the same static configuration:
 
 ```yaml
-# Dynamic configuration
+# Static configuration
 providers:
   plugin:
     traefik-proxmox-provider:
