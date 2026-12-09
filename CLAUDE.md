@@ -2,6 +2,10 @@
 
 A Traefik plugin that uses one or more Proxmox VE endpoints as a provider for dynamic configuration.
 
+## Documentation
+
+`README.md` describes the behaviour of this branch for users, including the section "About This Fork". When a change alters behaviour, configuration or log output, update `README.md` and `CHANGELOG.md` in the same commit.
+
 ## Project structure
 
 - `provider/provider.go` — main plugin logic: polling, endpoint scanning, and Traefik dynamic config generation
@@ -28,7 +32,7 @@ Upstream PR #59 is deliberately not included. It works around a plugin load pani
 
 - **Yaegi runtime**: the plugin runs inside Traefik's Yaegi Go interpreter.
 - **Standard library first**: avoid dependencies or patterns that are likely to break in Yaegi.
-- **Logging**: the current code uses `log.Printf`.
+- **Logging**: `internal.Infof` for informational messages, `log.Printf` for warnings and errors. See the Logging section below.
 - **Config compatibility**: the legacy single-endpoint config must keep working when `nodes` is not set.
 
 ## Multiple endpoint support
