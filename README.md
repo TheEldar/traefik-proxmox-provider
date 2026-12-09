@@ -23,7 +23,7 @@ experimental:
   plugins:
     traefik-proxmox-provider:
       moduleName: github.com/NX211/traefik-proxmox-provider
-      version: v0.7.0
+      version: v0.8.1
 ```
 
 2. Configure the provider in your dynamic configuration:
@@ -186,6 +186,11 @@ traefik.http.routers.myapp.tls.options=tlsoptions@file
 traefik.http.services.myservice.loadbalancer.healthcheck.path=/health
 traefik.http.services.myservice.loadbalancer.healthcheck.interval=10s
 traefik.http.services.myservice.loadbalancer.healthcheck.timeout=5s
+traefik.http.services.myservice.loadbalancer.healthcheck.scheme=http
+traefik.http.services.myservice.loadbalancer.healthcheck.port=8088
+traefik.http.services.myservice.loadbalancer.healthcheck.followRedirects=true
+traefik.http.services.myservice.loadbalancer.healthcheck.method=GET
+
 ```
 
 #### Sticky Sessions
